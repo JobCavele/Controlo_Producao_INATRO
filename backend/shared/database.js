@@ -49,6 +49,18 @@ db.exec(`
     PRIMARY KEY(date, delegation_code)
   );
 
+  -- Stocks são independentes dos registos de produção existentes.
+  CREATE TABLE IF NOT EXISTS stock_items (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK(kind IN ('cartao','tonner','tinteiro','limpeza','manutencao','papel','outro')),
+    unit TEXT NOT NULL, contracted INTEGER NOT NULL CHECK(contracted BETWEEN 0 AND 1000000000),
+    received INTEGER NOT NULL CHECK(received BETWEEN 0 AND 1000000000),
+    issued INTEGER NOT NULL CHECK(issued BETWEEN 0 AND received),
+    minimum INTEGER NOT NULL CHECK(minimum BETWEEN 0 AND 1000000000),
+    delivered TEXT NOT NULL DEFAULT '', movement_date TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS users (
     role TEXT PRIMARY KEY CHECK(role IN ('pca', 'fabrica')),
     salt TEXT NOT NULL, password_hash TEXT NOT NULL

@@ -6,12 +6,14 @@
   <meta name="theme-color" content="#0b4a26">
   <title>Conta Carta · INATRO</title>
   <link rel="icon" href="/logoina.jpg">
-  <link rel="stylesheet" href="/style.css?v=qc-yield1">
+  <link rel="stylesheet" href="/style.css?v=stock-safety1">
   <script defer src="/components/map.js?v=slides1"></script>
   <script defer src="/components/dates.js?v=datas2"></script>
   <script defer src="/components/calendar.js?v=datas2"></script>
   <script defer src="/components/slideshow.js?v=chart-slide1"></script>
-  <script defer src="/app.js?v=qc-yield1"></script>
+  <script defer src="/components/stock-catalogue.js?v=1"></script>
+  <script defer src="/components/stock.js?v=2"></script>
+  <script defer src="/app.js?v=stock1"></script>
 </head>
 <body>
 <noscript>É necessário activar o JavaScript para utilizar o Conta Carta.</noscript>
@@ -44,6 +46,9 @@
     <nav aria-label="Navegação">
       <button type="button" class="nav-link active" data-view="dashboard" aria-current="page" title="Visão geral">
         <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.6"/><rect x="11" y="2.5" width="6.5" height="6.5" rx="1.6"/><rect x="2.5" y="11" width="6.5" height="6.5" rx="1.6"/><rect x="11" y="11" width="6.5" height="6.5" rx="1.6"/></svg><span class="nav-label">Visão geral</span>
+      </button>
+      <button type="button" class="nav-link" data-view="stock" title="Gestão de stocks">
+        <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5 10 3.5l7 4v9H3zM7.5 16.5v-5h5v5"/></svg><span class="nav-label">Stocks</span>
       </button>
       <button type="button" class="nav-link staff-only" data-view="entry" title="Introduzir dados">
         <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5 3 3M3 17l1-4L14 3l3 3L7 16z"/></svg><span class="nav-label">Introduzir dados</span>
@@ -161,6 +166,53 @@
         <div class="form-actions"><button type="submit" class="btn btn-primary" id="saveEntry">Guardar</button><button type="button" class="btn btn-secondary" id="resetEntry">Novo registo</button><span class="muted" id="editState"></span></div>
       </form>
       <div class="intro-card" id="dailyTip">Regista a produção, a indicação de rejeição da máquina e a reprovação definitiva no QC para a mesma data, delegação e máquina. Apenas as reprovadas no QC são subtraídas às produzidas para calcular as aprovadas.</div>
+    </section>
+
+    <section class="view" id="view-stock" hidden>
+      <section class="card stock-card">
+        <div class="card-heading"><div><h2>Armazém</h2><p class="muted">Saldo = recebido − saído; por entregar = contratado − recebido (mínimo zero). Os valores não são alterados pela produção.</p></div><button type="button" class="btn btn-primary staff-only" id="stockAdd">Novo material</button></div>
+        <div class="stock-tools"><label>Filtrar por tipo<select id="stockFilter"><option value="">Todo o material</option></select></label><p id="stockSummary" aria-live="polite"></p></div>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Tabela de stocks"><table class="stock-table"><thead><tr><th>Material</th><th>Tipo</th><th>Contratado</th><th>Por entregar</th><th>Recebido</th><th>Saído</th><th>Saldo</th><th>Mínimo</th><th>Datas</th><th>Acções</th></tr></thead><tbody id="stockRows"></tbody></table><p class="empty" id="stockEmpty" hidden>Não há material nesta lista.</p></div>
+      </section>
+      <section class="card stock-form" id="stockHistory" hidden>
+        <div class="card-heading"><h2 id="stockHistoryTitle">Movimentos</h2><button type="button" class="btn btn-secondary" id="stockHistoryClose">Fechar</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Quantidade</th><th>Referência</th><th>Registado em</th></tr></thead><tbody id="stockHistoryRows"></tbody></table><p class="empty" id="stockHistoryEmpty" hidden>Sem movimentos registados.</p></div>
+      </section>
+      <form class="card stock-form staff-only" id="stockForm" hidden>
+        <div class="card-heading"><div><h2 id="stockFormTitle">Novo material</h2><p class="muted">Quantidades acumuladas; alterar estes valores é uma correcção auditada.</p></div></div>
+        <label class="stock-pick" id="stockPickWrap">Material do contrato<select id="stockPick"><option value="">Material fora do contrato</option></select></label>
+        <div class="stock-identity-bar">
+          <div><strong>Identificação do material</strong><p id="stockIdentityHint" aria-live="polite"></p></div>
+          <label class="stock-identity-toggle">
+            <span>Permitir edição</span>
+            <input id="stockIdentityEdit" type="checkbox" role="switch" aria-describedby="stockIdentityHint">
+            <span class="stock-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="form-grid">
+          <label>Nome<input id="stockName" maxlength="120" required aria-describedby="stockIdentityHint"></label>
+          <label>Tipo<select id="stockKind" required aria-describedby="stockIdentityHint"></select></label>
+          <label>Unidade<input id="stockUnit" maxlength="20" required aria-describedby="stockIdentityHint"></label>
+          <label>Contratado<input id="stockContracted" type="number" min="0" max="1000000000" step="1" required></label>
+          <label>Recebido<input id="stockReceived" type="number" min="0" max="1000000000" step="1" required></label>
+          <label>Saído<input id="stockIssued" type="number" min="0" max="1000000000" step="1" required></label>
+          <label>Mínimo de alerta<input id="stockMinimum" type="number" min="0" max="1000000000" step="1" required></label>
+          <div class="calendar-field"><label for="stockDelivered">Data da entrega (opcional)</label><input id="stockDelivered" data-calendar="day" placeholder="dd/mm/aaaa" maxlength="10" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}"></div>
+          <div class="calendar-field"><label for="stockMovementDate">Data do movimento (opcional)</label><input id="stockMovementDate" data-calendar="day" placeholder="dd/mm/aaaa" maxlength="10" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}"></div>
+          <label>Notas<input id="stockNotes" maxlength="300"></label>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Guardar material</button><button class="btn btn-secondary" type="button" id="stockCancel">Cancelar</button></div>
+      </form>
+      <form class="card stock-form staff-only" id="stockMoveForm" hidden>
+        <div class="card-heading"><div><h2 id="stockMoveTitle">Movimento</h2><p class="muted">Registe uma entrada ou saída com referência. A saída não pode exceder o saldo.</p></div></div>
+        <div class="form-grid">
+          <label>Tipo<select id="stockMoveType"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></label>
+          <label>Quantidade<input id="stockMoveQuantity" type="number" min="1" max="1000000000" step="1" required></label>
+          <div class="calendar-field"><label for="stockMoveDate">Data</label><input id="stockMoveDate" data-calendar="day" placeholder="dd/mm/aaaa" maxlength="10" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required></div>
+          <label>Referência<input id="stockMoveReference" maxlength="120" required></label>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Guardar movimento</button><button class="btn btn-secondary" type="button" id="stockMoveCancel">Cancelar</button></div>
+      </form>
     </section>
 
     <section class="view" id="view-history" hidden>

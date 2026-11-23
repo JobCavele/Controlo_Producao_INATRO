@@ -8,6 +8,7 @@ const { send, failure, readJson, period } = require('./shared/http');
 const auth = require('./modules/auth');
 const delegations = require('./modules/delegations');
 const entries = require('./modules/entries');
+const stock = require('./modules/stock');
 const { dashboard } = require('./modules/dashboard');
 
 const APP = path.resolve(__dirname, '../app');
@@ -60,6 +61,25 @@ async function route(req, res) {
     auth.requireRole(req, 'fabrica');
     const { start, end } = period(url.searchParams);
     return send(res, 200, entries.list(start, end));
+  }
+  if (pathname === '/api/stock' && req.method === 'GET') {
+    auth.requireRole(req);
+    return send(res, 200, stock.list());
+  }
+  if (pathname === '/api/stock' && req.method === 'POST') {
+    auth.requireRole(req, 'fabrica');
+    return send(res, 201, stock.save(null, await readJson(req)));
+  }
+  const stockMatch = pathname.match(/^\/api\/stock\/([0-9a-f-]{36})(\/movements)?$/);
+  if (stockMatch && stockMatch[2] && req.method === 'GET') {
+    auth.requireRole(req);
+    return send(res, 200, stock.history(stockMatch[1]));
+  }
+  if (stockMatch && ((!stockMatch[2] && ['PUT', 'DELETE'].includes(req.method)) || (stockMatch[2] && req.method === 'POST'))) {
+    auth.requireRole(req, 'fabrica');
+    const body = await readJson(req);
+    return send(res, 200, stockMatch[2] ? stock.move(stockMatch[1], body)
+      : req.method === 'PUT' ? stock.save(stockMatch[1], body) : stock.remove(stockMatch[1], body));
   }
   if (pathname === '/api/audit' && req.method === 'GET') {
     auth.requireRole(req, 'fabrica');

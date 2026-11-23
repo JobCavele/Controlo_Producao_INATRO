@@ -62,6 +62,7 @@ window.ContaCartaCalendar = function setupCalendarFields({ $, el }) {
     const digits = kind === 'day' ? /^(\d{2})(\d{2})(\d{4})$/ : /^(\d{2})(\d{4})$/;
     function validate() {
       const value = input.value;
+      if (!value && !input.required) { input.setCustomValidity(''); return; }
       if (kind === 'year') input.setCustomValidity(validFilterYear(value) ? '' : 'Indique um ano de 2000 a 2200 (aaaa).');
       else if (kind === 'month') input.setCustomValidity(validDay('01/' + value) ? '' : 'Mês inválido. Use mm/aaaa.');
       else input.setCustomValidity(validDay(value) ? '' : 'Data inválida. Use dd/mm/aaaa.');

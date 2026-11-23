@@ -14,13 +14,14 @@ test('os controlos utilizados pelo JavaScript existem no HTML', () => {
   const ids = new Set(allIds);
   assert.equal(ids.size, allIds.length, 'Os identificadores do HTML devem ser únicos.');
   const calendar = fs.readFileSync(path.join(ROOT, 'app/components/calendar.js'), 'utf8');
-  const used = [...(script + calendar).matchAll(/\$\('([^']+)'\)/g)].map((match) => match[1]);
+  const stock = fs.readFileSync(path.join(ROOT, 'app/components/stock.js'), 'utf8');
+  const used = [...(script + calendar + stock).matchAll(/\$\('([^']+)'\)/g)].map((match) => match[1]);
   const missing = [...new Set(used.filter((id) => !ids.has(id)))];
   assert.deepEqual(missing, []);
 });
 
 test('aplicação sem dependências antigas nem armazenamento no navegador', () => {
-  assert.doesNotMatch(script, /localStorage|sessionStorage|Lote|stock|python/i);
+  assert.doesNotMatch(script, /localStorage|sessionStorage|Lote|python/i);
   assert.doesNotMatch(html, /lote|material de consumo|movimento de lote/i);
   for (const name of ['server.py', 'iniciar.sh', 'Iniciar_Windows.bat', 'Compilar_Windows.bat', 'app/config.js'])
     assert.equal(fs.existsSync(path.join(ROOT, name)), false, name);
@@ -48,7 +49,7 @@ test('recolher deixa uma faixa de 68 px com a seta virada para reabrir', () => {
 
 test('PDF conserva o relatório e remove controlos e instruções da interface', () => {
   const print = css.slice(css.lastIndexOf('@media print'));
-  assert.match(html, /\/style\.css\?v=qc-yield1/);
+  assert.match(html, /\/style\.css\?v=stock-safety1/);
   for (const selector of ['button:not(.map-seat)', '.btn', '#viewDescription', '.kpi .hint', '.kpi .freshness',
     '.card-heading .muted', '.map-note', '.map-scroll-hint', '.table-title', '#mapUpdate', '.map-outline']) {
     assert.ok(print.includes(selector), selector);
@@ -137,4 +138,13 @@ test('a coluna escolhida determina a quantidade e a cor; uma consulta INCAPE em 
   assert.deepEqual(rows.map((row) => row.quantity), [null, 0]);
   assert.equal(rows[0].fill, rows[1].fill);
   assert.deepEqual(samples, []);
+});
+
+test('protecção da identificação de stocks usa um interruptor identificado e acessível', () => {
+  const control = html.match(/<input\b[^>]*\bid="stockIdentityEdit"[^>]*>/)[0];
+  assert.match(control, /type="checkbox"/);
+  assert.match(control, /role="switch"/);
+  assert.match(control, /aria-describedby="stockIdentityHint"/);
+  assert.match(html, /id="stockIdentityHint" aria-live="polite"/);
+  assert.match(css, /\.stock-identity-toggle input:focus-visible \+ \.stock-switch-track/);
 });

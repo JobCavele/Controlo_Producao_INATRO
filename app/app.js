@@ -70,6 +70,7 @@
     return data;
   }
   const payload = (method, data) => ({ method, body: JSON.stringify(data) });
+  const stock = window.ContaCartaStock?.({ $, el, api, payload, announce, today: nowDate });
   function readableTime(value) { return value ? value.slice(0, 16) : 'Sem registos'; }
   function freshness(value) {
     if (!value) return 'Ainda sem actualização';
@@ -135,6 +136,7 @@
     $('application').hidden = false;
     $('activeRole').textContent = role === 'pca' ? 'PCA · Leitura' : 'Fábrica · Edição';
     document.querySelectorAll('.staff-only').forEach((node) => { node.hidden = role !== 'fabrica'; });
+    stock?.reset(role);
     showView('dashboard');
   }
   function showLogin(message = '') {
@@ -144,6 +146,7 @@
     setMenu(true);
     if ($('calendarDialog').open) $('calendarDialog').close();
     state.role = null;
+    stock?.reset(null);
     state.records = null;
     state.dashboard = null;
     $('loginScreen').hidden = false;
@@ -153,20 +156,21 @@
   }
   function showView(name) {
     if (!state.role) return;
-    if (state.role === 'pca' && name !== 'dashboard') return;
+    if (state.role === 'pca' && !['dashboard', 'stock'].includes(name)) return;
     if (name !== 'dashboard' && $('application').classList.contains('tv-mode')) setTvMode(false);
     state.view = name;
     $('tvToggle').hidden = name !== 'dashboard';
-    for (const view of ['dashboard', 'entry', 'history']) $('view-' + view).hidden = view !== name;
+    for (const view of ['dashboard', 'entry', 'history', 'stock']) $('view-' + view).hidden = view !== name;
     document.querySelectorAll('[data-view]').forEach((button) => {
       const active = button.dataset.view === name;
       button.classList.toggle('active', active);
       if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     });
-    const titles = { dashboard: ['Visão geral', 'Indicadores por período e delegação'], entry: ['Introduzir dados', 'Registo das quantidades recolhidas na fábrica e no INCAPE'], history: ['Histórico e correcções', 'Consulta, edição e auditoria dos registos'] };
+    const titles = { stock: ['Stocks', 'Consulta e gestão do armazém'], dashboard: ['Visão geral', 'Indicadores por período e delegação'], entry: ['Introduzir dados', 'Registo das quantidades recolhidas na fábrica e no INCAPE'], history: ['Histórico e correcções', 'Consulta, edição e auditoria dos registos'] };
     $('viewTitle').textContent = titles[name][0];
     $('viewDescription').textContent = titles[name][1];
     if (name === 'history') loadEntries();
+    if (name === 'stock') stock?.load();
     if (name === 'entry') $('entryDate').focus();
   }
 
@@ -651,7 +655,7 @@
     if (!document.fullscreenElement && $('application').classList.contains('tv-mode')) setTvMode(false);
   });
   $('printDashboard').addEventListener('click', () => window.print());
-  $('refreshButton').addEventListener('click', () => { refreshDashboard(); if (state.view === 'history') loadEntries(); });
+  $('refreshButton').addEventListener('click', () => { refreshDashboard(); if (state.view === 'history') loadEntries(); if (state.view === 'stock') stock?.load(); });
   $('delegationRows').addEventListener('click', (event) => {
     const seat = event.target.closest('button[data-delegation]');
     if (seat) pickDelegation(seat.dataset.delegation);
@@ -676,8 +680,8 @@
   $('exportCsv').addEventListener('click', exportCsv);
   document.addEventListener('visibilitychange', () => {
     slideshow.setVisible(!document.hidden);
-    if (!document.hidden && state.role) refreshDashboard();
+    if (!document.hidden && state.role) { refreshDashboard(); if (state.view === 'stock') stock?.load(); }
   });
-  setInterval(() => { if (state.role) { if (!document.hidden) refreshDashboard(); else if (state.dashboard) renderDashboard(); } }, 60_000);
+  setInterval(() => { if (state.role) { if (!document.hidden) { refreshDashboard(); if (state.view === 'stock') stock?.load(); } else if (state.dashboard) renderDashboard(); } }, 60_000);
   boot();
 })();
