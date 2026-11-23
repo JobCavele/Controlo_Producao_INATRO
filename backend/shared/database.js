@@ -9,7 +9,7 @@ const file = path.resolve(process.env.CONTACARTA_DB || path.join(__dirname, '../
 fs.mkdirSync(path.dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
 db.exec(`
-  PRAGMA journal_mode = WAL;
+  PRAGMA journal_mode = DELETE;
   PRAGMA busy_timeout = 5000;
   PRAGMA foreign_keys = ON;
 

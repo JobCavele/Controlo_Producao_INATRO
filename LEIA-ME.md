@@ -71,9 +71,9 @@ Tabelas operacionais:
 | `users`, `sessions` | Credenciais protegidas e sessões temporárias. |
 | `audit_log` | Histórico das alterações, com valores anteriores e novos. |
 
-As operações são validadas e executadas em transacções. Cada correcção exige a última revisão do registo, de forma a prevenir sobreposições entre duas pessoas. O SQLite utiliza o modo WAL para melhorar a leitura durante as gravações.
+As operações são validadas e executadas em transacções. Cada correcção exige a última revisão do registo, de forma a prevenir sobreposições entre duas pessoas. O SQLite utiliza o modo de diário `DELETE`: depois de cada transacção confirmada, os dados ficam reflectidos directamente em `contacarta.sqlite3`, sem ficheiros WAL persistentes.
 
-**Cópia de segurança:** pare o servidor e copie o ficheiro `dados/contacarta.sqlite3` para outro local seguro. Se a aplicação estiver em funcionamento, faça uma cópia de segurança SQLite consistente; não copie isoladamente o ficheiro principal enquanto existirem ficheiros WAL.
+**Cópia de segurança:** pare o servidor e copie o ficheiro `dados/contacarta.sqlite3` para outro local seguro. Parar o servidor evita copiar o ficheiro durante uma transacção e garante uma cópia consistente.
 
 **Ao actualizar uma instalação existente:** pare a versão anterior e faça essa cópia **antes** de abrir a base na nova versão. Na primeira abertura, a aplicação converte as datas dos registos, da auditoria e das sessões numa única transacção. As datas dos registos mantêm o mesmo dia; os instantes passam de UTC para a hora equivalente de Maputo, incluindo os milissegundos. Em caso de erro a transacção é anulada. Não volte a abrir a base convertida com a versão antiga; para recuar, restaure a cópia.
 

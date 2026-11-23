@@ -260,12 +260,15 @@ test('conflitos, validação, correcção, eliminação e auditoria', async () =
   assert.equal((await request('/api/audit', 'GET', undefined, 'pca')).status, 403);
 });
 
-test('persistência física e ausência de fallback no navegador', async () => {
+test('persistência física num único ficheiro e ausência de fallback no navegador', async () => {
   const independent = new DatabaseSync(process.env.CONTACARTA_DB);
+  assert.equal(independent.prepare('PRAGMA journal_mode').get().journal_mode, 'delete');
   const row = independent.prepare("SELECT quantity FROM pending_snapshots WHERE date='18/11/2026' AND delegation_code='MAT'").get();
   assert.equal(row.quantity, 175);
   assert.equal(independent.prepare("SELECT COUNT(*) AS total FROM quality_entries WHERE date='18/11/2026'").get().total, 1);
   independent.close();
+  assert.equal(fs.existsSync(process.env.CONTACARTA_DB + '-wal'), false);
+  assert.equal(fs.existsSync(process.env.CONTACARTA_DB + '-shm'), false);
   const js = fs.readFileSync(path.join(__dirname, '../app/app.js'), 'utf8');
   assert.doesNotMatch(js, /localStorage|sessionStorage/);
   assert.equal((await request('/api/state', 'GET', undefined, 'fabrica')).status, 404);
