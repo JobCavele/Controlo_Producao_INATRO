@@ -50,8 +50,8 @@ async function route(req, res) {
     return send(res, 200, { ok: true }, { 'Set-Cookie': auth.clearCookie() });
   }
   if (pathname === '/api/dashboard' && req.method === 'GET') {
-    auth.requireRole(req);
-    return send(res, 200, dashboard(url.searchParams));
+    const { role } = auth.requireRole(req);
+    return send(res, 200, dashboard(url.searchParams, { role }));
   }
   if (pathname === '/api/delegations' && req.method === 'GET') {
     auth.requireRole(req);

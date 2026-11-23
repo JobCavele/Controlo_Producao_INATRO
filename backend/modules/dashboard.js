@@ -2,7 +2,8 @@
 
 const { db } = require('../shared/database');
 const { period } = require('../shared/http');
-const { orderKey, timestamp, sqlOrder } = require('../shared/dates');
+const { orderKey, timestamp, sqlOrder, today, firstOfMonth } = require('../shared/dates');
+const stock = require('./stock');
 
 const newer = (a, b) => !a || orderKey(b) > orderKey(a) ? b : a;
 const sum = (rows, field) => rows.reduce((total, row) => total + (row[field] || 0), 0);
@@ -11,7 +12,56 @@ const createdAfter = (row, baseline) => {
   return orderKey(row.creation_at) > orderKey(baseline.creation_at);
 };
 
-function dashboard(params) {
+function separateQuality(production, quality) {
+  const unified = production.filter((row) => row.qc_rejected !== null);
+  const unifiedDays = new Set(unified.map((row) => `${row.date}|${row.delegation_code}`));
+  const unifiedMachines = new Set(unified.map((row) => `${row.date}|${row.delegation_code}|${row.machine}`));
+  return quality.filter((row) => row.machine === 0
+    ? !unifiedDays.has(`${row.date}|${row.delegation_code}`)
+    : !unifiedMachines.has(`${row.date}|${row.delegation_code}|${row.machine}`));
+}
+
+function pcaSummary(params, start, end) {
+  const overview = params.get('view') === 'overview' || (!params.has('start') && !params.has('end'));
+  const asOf = overview ? today() : end;
+  const annualStart = overview ? '01/01/' + asOf.slice(6) : start;
+  const monthlyStart = overview ? firstOfMonth(asOf) : start;
+  const bound = orderKey(asOf);
+  // O saldo de envio inclui anos anteriores; os quatro indicadores de fluxo
+  // usam apenas o seu intervalo. QC antigo segue a mesma deduplicação do painel.
+  const production = db.prepare(`SELECT * FROM production_entries WHERE ${sqlOrder('date')} <= ?`).all(bound);
+  const quality = separateQuality(production,
+    db.prepare(`SELECT * FROM quality_entries WHERE ${sqlOrder('date')} <= ?`).all(bound));
+  const dispatch = db.prepare(`SELECT * FROM dispatch_entries WHERE ${sqlOrder('date')} <= ?`).all(bound);
+  const assessed = [
+    ...production.filter((row) => row.qc_rejected !== null).map((row) => ({
+      date: row.date, approved: row.produced - row.qc_rejected,
+      rejected: row.qc_rejected, updated_at: row.updated_at,
+    })),
+    ...quality,
+  ];
+  const latest = (rows) => rows.reduce((value, row) => newer(value, row.updated_at), null);
+  function metric(rows, field, from) {
+    const selected = rows.filter((row) => orderKey(row.date) >= orderKey(from));
+    return { value: sum(selected, field), start: from, end: asOf, updatedAt: latest(selected) };
+  }
+  const warehouse = stock.pcaSummary();
+  return {
+    mode: overview ? 'overview' : 'filtered',
+    produced: metric(production, 'produced', annualStart),
+    rejected: metric(assessed, 'rejected', annualStart),
+    approved: metric(assessed, 'approved', monthlyStart),
+    qcRejected: metric(assessed, 'rejected', monthlyStart),
+    // Um eventual défice histórico é apresentado, sem o esconder com zero.
+    ready: {
+      value: sum(assessed, 'approved') - sum(dispatch, 'quantity'),
+      asOf, updatedAt: latest([...assessed, ...dispatch]),
+    },
+    stock: warehouse.items, stockUpdatedAt: warehouse.updatedAt, stockAsOf: warehouse.asOf,
+  };
+}
+
+function dashboard(params, { role } = {}) {
   const { start, end } = period(params);
   const delegations = db.prepare('SELECT code,name,province,lat,lng FROM delegations ORDER BY name').all();
   const byCode = new Map(delegations.map((place) => [place.code, {
@@ -21,13 +71,7 @@ function dashboard(params) {
   const bounds = [orderKey(start), orderKey(end)];
   const within = `${sqlOrder('date')} BETWEEN ? AND ?`;
   const production = db.prepare(`SELECT * FROM production_entries WHERE ${within}`).all(...bounds);
-  const unified = production.filter((row) => row.qc_rejected !== null);
-  const unifiedDays = new Set(unified.map((row) => `${row.date}|${row.delegation_code}`));
-  const unifiedMachines = new Set(unified.map((row) => `${row.date}|${row.delegation_code}|${row.machine}`));
-  const quality = db.prepare(`SELECT * FROM quality_entries WHERE ${within}`).all(...bounds)
-    .filter((row) => row.machine === 0
-      ? !unifiedDays.has(`${row.date}|${row.delegation_code}`)
-      : !unifiedMachines.has(`${row.date}|${row.delegation_code}|${row.machine}`));
+  const quality = separateQuality(production, db.prepare(`SELECT * FROM quality_entries WHERE ${within}`).all(...bounds));
   const dispatch = db.prepare(`SELECT * FROM dispatch_entries WHERE ${within}`).all(...bounds);
   // O valor pendente parte do último instantâneo do INCAPE até ao fim do período.
   // Cada criação ou actualização do INCAPE estabelece uma nova base na auditoria.
@@ -136,6 +180,7 @@ function dashboard(params) {
     machines: machineTotals,
     delegations: places.sort((a, b) => b.produced - a.produced || a.name.localeCompare(b.name, 'pt')),
     series: [...series.values()].sort((a, b) => orderKey(a.date).localeCompare(orderKey(b.date))),
+    ...(role === 'pca' ? { pca: pcaSummary(params, start, end) } : {}),
   };
 }
 

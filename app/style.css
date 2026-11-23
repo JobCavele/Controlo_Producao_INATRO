@@ -107,9 +107,53 @@ input:focus, select:focus { border-color: var(--green); }
 .kpi .hint { min-height: 22px; font-size: 12px; color: var(--muted); margin-top: 5px; }
 .kpi.is-green strong { color: var(--green); }
 .kpi.is-red strong { color: var(--red); }
+.pca-kpis .kpi-period { margin-top: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .freshness { display: block; font-size: 11px; color: #7b8d81; margin-top: 12px; padding-top: 9px; border-top: 1px solid #edf2ed; }
 .definition { margin: 12px 4px 24px; font-size: 12px; color: var(--muted); max-width: 1150px; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; margin-bottom: 18px; }
+.pca-dashboard .dashboard-grid { grid-template-columns: minmax(0,1fr); }
+.pca-stock-asof { margin-top: 5px; font-size: 12px; color: var(--muted); }
+.pca-stock-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; padding: 4px 22px 22px; }
+.pca-stock-card { --stock-accent: #17633f; --stock-background: #f1f8f3; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; padding: 22px; border: 1px solid var(--line); border-top: 4px solid var(--stock-accent); border-radius: 12px; background: var(--stock-background); }
+.pca-stock-toners { --stock-accent: #49576a; --stock-background: #f6f8fb; }
+.pca-stock-packaging { --stock-accent: #89612b; --stock-background: #fcf8ef; }
+.pca-stock-printingPaper { --stock-accent: #256b7c; --stock-background: #eff8fa; }
+.pca-stock-card h3 { margin: 0; color: var(--stock-accent); font-size: 20px; line-height: 1.35; overflow-wrap: anywhere; }
+.pca-stock-category, .pca-stock-label { color: var(--muted); font-size: 13px; }
+.pca-stock-category { margin-top: 6px; }
+.pca-stock-name { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.pca-stock-single { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.pca-stock-label { margin-top: 22px; }
+.pca-stock-quantity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 2px 0 20px; color: var(--stock-accent); }
+.pca-stock-quantity strong { font-size: 48px; line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pca-stock-quantity > span { color: var(--muted); font-size: 16px; }
+.pca-stock-list { display: grid; gap: 0; margin-block: 12px 18px; }
+.pca-stock-toners .pca-stock-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.pca-stock-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pca-stock-row:not(.pca-toner-row):last-child { border-bottom: 0; }
+.pca-stock-row-name { min-width: 0; font-size: 14px; }
+.pca-stock-row-name > strong { line-height: 1.4; overflow-wrap: anywhere; }
+.pca-stock-colour { display: inline-flex; align-items: center; gap: 8px; }
+.toner-swatch { flex: none; width: 12px; height: 18px; border-radius: 3px; border: 1px solid #0002; background: #b8c2ba; }
+.toner-yellow { background: #f2c928; } .toner-magenta { background: #c94e8e; } .toner-cyan { background: #149cbe; } .toner-black { background: #28332d; }
+.pca-stock-row-quantity { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 55%; color: var(--stock-accent); font-variant-numeric: tabular-nums; text-align: right; }
+.pca-stock-row-quantity strong { max-width: 100%; font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
+.pca-stock-row-quantity > span { color: var(--muted); font-size: 12px; }
+.pca-toner-row { --toner-ink: #596a61; --toner-paper: #f0f4f2; --toner-line: #d8e0dc; min-width: 0; padding: 12px; border: 1px solid var(--toner-line); border-left: 4px solid var(--toner-ink); border-radius: 8px; background: var(--toner-paper); }
+.pca-toner-yellow { --toner-ink: #806107; --toner-paper: #fff8dc; --toner-line: #eddfa3; }
+.pca-toner-magenta { --toner-ink: #9d2f64; --toner-paper: #fcecf4; --toner-line: #efd0e0; }
+.pca-toner-cyan { --toner-ink: #096d8b; --toner-paper: #e5f6fb; --toner-line: #c5e6ee; }
+.pca-toner-black { --toner-ink: #283731; --toner-paper: #eaf0ed; --toner-line: #d0ddd6; }
+.pca-toner-row :is(.pca-stock-colour,.pca-stock-row-quantity) { color: var(--toner-ink); }
+.pca-stock-dates { display: grid; gap: 10px; margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.pca-stock-dates > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.pca-stock-dates dt { color: var(--muted); font-size: 13px; }
+.pca-stock-dates dd { margin: 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pca-stock-empty { margin: 0; padding: 30px 22px; }
+@media (max-width: 680px) {
+  .pca-stock-grid { grid-template-columns: minmax(0,1fr); padding-inline: 14px; }
+  .pca-stock-toners .pca-stock-list { grid-template-columns: minmax(0,1fr); }
+}
 .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 21px 22px 15px; flex-wrap: wrap; }
 .card-heading .muted { font-size: 12px; margin-top: 4px; }
 .update-pill { font-size: 11px; border-radius: 20px; padding: 5px 10px; background: #f1f6f2; color: var(--muted); white-space: nowrap; }
@@ -322,7 +366,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .tv-mode .kpi-grid { flex: 1; grid-auto-rows: 1fr; gap: clamp(12px,1vw,36px); }
   .tv-mode .tv-pace { display: inline-flex; align-items: center; gap: .45em; font-size: clamp(13px,.9vw,28px); }
   .tv-pace select { padding-inline: .6em; }
-  .tv-mode.tv-machine-slide #kpiGrid { display: none; }
+  .tv-mode:is(.tv-machine-slide,.tv-stock-slide) #kpiGrid { display: none; }
   .tv-mode.tv-machine-slide #view-dashboard > .dashboard-grid { display: flex; flex: 1; margin: 0; }
   .tv-mode.tv-machine-slide .dashboard-grid > :not(#tvMachinePanel) { display: none; }
   .tv-mode.tv-machine-slide #tvMachinePanel { display: flex; flex-direction: column; flex: 1; min-width: 0; }
@@ -340,6 +384,39 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .tv-mode .machine dd { font-size: clamp(24px,min(3vw,6vh),100px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
   .tv-mode .machine-yield { margin: 0 clamp(14px,1.6vw,40px) clamp(8px,1vh,24px); padding: clamp(8px,1vw,28px) clamp(12px,1.4vw,36px); font-size: clamp(15px,1.2vw,38px); }
   .tv-mode .machine-yield strong { font-size: clamp(26px,2.5vw,80px); }
+  .tv-mode.tv-stock-slide #view-dashboard > .dashboard-grid { display: flex; flex: 1; margin: 0; }
+  .tv-mode.tv-stock-slide .main { height: 100vh; height: 100dvh; }
+  .tv-mode.tv-stock-slide :is(#view-dashboard,.dashboard-grid) { min-height: 0; }
+  .tv-mode.tv-stock-slide .dashboard-grid > :not(#tvStockPanel) { display: none; }
+  .tv-mode.tv-stock-slide #tvStockPanel { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+  .tv-mode #tvStockPanel .card-heading { padding: clamp(12px,.75vw,30px); }
+  .tv-mode #tvStockPanel h2 { font-size: clamp(22px,1.5vw,52px); }
+  .tv-mode #tvStockPanel :is(.pca-stock-asof,.update-pill) { font-size: clamp(12px,.8vw,28px); }
+  .tv-mode .pca-stock-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0,1fr); align-items: stretch; gap: clamp(10px,1vw,32px); padding: 0 clamp(14px,1vw,32px) clamp(14px,1vw,32px); }
+  .tv-mode .pca-stock-card { min-height: 0; padding: clamp(12px,.8vw,28px); }
+  .tv-mode .pca-stock-card h3 { font-size: clamp(21px,1.4vw,48px); }
+  .tv-mode :is(.pca-stock-category,.pca-stock-label,.pca-stock-dates dt) { font-size: clamp(13px,.8vw,28px); }
+  .tv-mode .pca-stock-name { margin-top: 6px; font-size: clamp(12px,.8vw,28px); }
+  .tv-mode .pca-stock-label { margin-top: 8px; }
+  .tv-mode .pca-stock-quantity { margin-bottom: 10px; }
+  .tv-mode .pca-stock-quantity strong { font-size: clamp(42px,min(5vw,9vh),160px); }
+  @supports (font-size: 1cqi) {
+    .tv-mode .pca-stock-quantity strong { font-size: min(clamp(42px,min(5vw,9vh),160px),calc(150cqi / var(--value-length,1))); }
+  }
+  .tv-mode .pca-stock-quantity > span, .tv-mode .pca-stock-dates dd { font-size: clamp(15px,.9vw,32px); }
+  .tv-mode .pca-stock-dates { gap: 5px; padding-top: 8px; }
+  .tv-mode .pca-stock-list { margin-block: 6px 10px; }
+  .tv-mode .pca-stock-toners .pca-stock-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px 12px; }
+  .tv-mode .pca-stock-row { padding-block: 4px; }
+  .tv-mode .pca-toner-row { padding: 6px 10px; }
+  .tv-mode .pca-stock-row-name { font-size: clamp(14px,.95vw,30px); }
+  .tv-mode .pca-stock-row-quantity strong { font-size: clamp(22px,1.4vw,48px); }
+  .tv-mode .pca-stock-row-quantity > span { font-size: clamp(12px,.8vw,28px); }
+  .tv-mode .pca-stock-toners:not(:has(.pca-toner-row:nth-child(5))) .pca-stock-list { flex: 1; grid-auto-rows: minmax(0,1fr); margin-block: 10px 14px; }
+  .tv-mode .pca-stock-toners:not(:has(.pca-toner-row:nth-child(5))) .pca-stock-row-name { font-size: clamp(16px,1.3vw,36px); }
+  .tv-mode .pca-stock-toners:not(:has(.pca-toner-row:nth-child(5))) .pca-stock-row-quantity strong { font-size: clamp(30px,2.5vw,72px); }
+  .tv-mode .toner-swatch { width: .65em; height: 1em; }
+  .tv-mode .pca-stock-empty { margin-block: auto; font-size: clamp(20px,2vw,54px); }
   .tv-mode.tv-chart-slide #view-dashboard > .dashboard-grid { display: flex; flex: 1; margin: 0; }
   .tv-mode.tv-chart-slide .dashboard-grid > :not(#tvChartPanel) { display: none; }
   .tv-mode.tv-chart-slide #tvChartPanel { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
@@ -381,6 +458,30 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .tv-mode .map-content { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(190px,1fr) auto; }
   .tv-mode .tv-province { padding: 0; }
   .tv-mode .machine-grid { grid-template-columns: minmax(0,1fr); }
+  .tv-mode .pca-stock-toners .pca-stock-list { grid-template-columns: minmax(0,1fr); }
+  .tv-mode.tv-stock-slide .main { height: auto; }
+  .tv-mode .pca-stock-grid { grid-auto-rows: auto; }
+}
+@media screen and (min-width: 851px) and (max-height: 800px) {
+  .tv-mode #tvStockPanel .card-heading { padding: 8px 12px; }
+  .tv-mode #tvStockPanel h2 { font-size: 22px; }
+  .tv-mode #tvStockPanel :is(.pca-stock-asof,.update-pill) { font-size: 11px; }
+  .tv-mode .pca-stock-card { padding: 8px; }
+  .tv-mode .pca-stock-card h3 { font-size: 18px; line-height: 1.1; }
+  .tv-mode .pca-stock-category { margin-top: 3px; }
+  .tv-mode :is(.pca-stock-category,.pca-stock-label,.pca-stock-name,.pca-stock-dates dt,.pca-stock-dates dd) { font-size: 11px; line-height: 1.2; }
+  .tv-mode .pca-stock-quantity strong { font-size: 48px; }
+  .tv-mode .pca-stock-quantity > span { font-size: 12px; }
+  .tv-mode .pca-stock-quantity { margin-bottom: 6px; }
+  .tv-mode .pca-stock-label { margin-top: 5px; }
+  .tv-mode .pca-stock-list { margin-block: 4px; }
+  .tv-mode .pca-stock-row { padding-block: 2px; }
+  .tv-mode .pca-stock-row-name { font-size: 12px; }
+  .tv-mode .pca-toner-row { padding: 2px 6px; }
+  .tv-mode .pca-stock-toners .pca-stock-list { gap: 4px 8px; }
+  .tv-mode .pca-stock-row-quantity strong { font-size: 18px; }
+  .tv-mode .pca-stock-row-quantity > span { font-size: 10px; }
+  .tv-mode .pca-stock-dates { gap: 2px; padding-top: 4px; }
 }
 @media screen and (min-width: 851px) {
   .kpi {
@@ -396,6 +497,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   }
   .kpi .hint { min-height: 0; padding-bottom: .65em; font-size: clamp(15px,1.15vw,40px); }
   .kpi .freshness { margin-top: auto; padding-top: .65em; color: #526558; font-size: clamp(14px,1vw,34px); }
+  .pca-kpis .kpi-period { font-size: clamp(13px,.95vw,30px); }
   .tv-mode .kpi-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .tv-mode .kpi { --number-size: clamp(64px,min(7.4vw,15vh),280px); }
   .tv-mode .kpi .label { font-size: clamp(21px,1.85vw,68px); }
@@ -437,6 +539,29 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .kpi { min-height: 0; padding: 3.5mm 4mm; break-inside: avoid; }
   .kpi .label { font-size: 9pt; }
   .kpi strong { margin-top: 1mm; font-size: 25pt; line-height: 1.05; overflow-wrap: anywhere; }
+  .pca-kpis .kpi-period { margin-top: 1mm; font-size: 7.5pt; }
+  #tvStockPanel { margin: 0; break-inside: avoid; }
+  .pca-stock-asof { margin-top: 1mm; font-size: 7.5pt; }
+  .pca-stock-grid { gap: 2.5mm; padding: 1mm 3.5mm 3mm; }
+  .pca-stock-card { padding: 3mm; border-radius: 2mm; border-top-width: 1mm; break-inside: avoid; }
+  .pca-stock-card h3 { font-size: 10pt; }
+  .pca-stock-category, .pca-stock-label { font-size: 7.5pt; }
+  .pca-stock-name { margin-top: 1mm; font-size: 7pt; }
+  .pca-stock-list { margin-block: 1mm 2mm; }
+  .pca-stock-row { padding-block: 1mm; }
+  .pca-stock-row-name { font-size: 7.5pt; }
+  .pca-toner-row { padding: 1.2mm 2mm; }
+  .pca-stock-toners .pca-stock-list { gap: 1.5mm; }
+  .pca-stock-row-quantity strong { font-size: 12pt; }
+  .pca-stock-row-quantity > span { font-size: 7pt; }
+  .toner-swatch { width: 2mm; height: 2mm; }
+  .pca-stock-label { margin-top: 2mm; }
+  .pca-stock-quantity { margin: 1mm 0 2mm; }
+  .pca-stock-quantity strong { font-size: 23pt; }
+  .pca-stock-quantity > span { font-size: 9pt; }
+  .pca-stock-dates { gap: 1mm; padding-top: 2mm; }
+  .pca-stock-dates dt, .pca-stock-dates dd { font-size: 7.5pt; }
+  .pca-stock-empty { padding: 4mm; font-size: 9pt; }
 
   .dashboard-grid { display: block; margin: 0; break-inside: auto; }
   .dashboard-grid > .card { break-inside: avoid; }

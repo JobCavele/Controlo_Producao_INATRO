@@ -49,7 +49,7 @@ test('recolher deixa uma faixa de 68 px com a seta virada para reabrir', () => {
 
 test('PDF conserva o relatório e remove controlos e instruções da interface', () => {
   const print = css.slice(css.lastIndexOf('@media print'));
-  assert.match(html, /\/style\.css\?v=stock-safety1/);
+  assert.match(html, /\/style\.css\?v=pca-stock-colours1/);
   for (const selector of ['button:not(.map-seat)', '.btn', '#viewDescription', '.kpi .hint', '.kpi .freshness',
     '.card-heading .muted', '.map-note', '.map-scroll-hint', '.table-title', '#mapUpdate', '.map-outline']) {
     assert.ok(print.includes(selector), selector);
@@ -59,6 +59,7 @@ test('PDF conserva o relatório e remove controlos e instruções da interface',
   assert.match(print, /\.map-seat\s*\{[^}]*pointer-events:\s*none/);
   assert.match(css, /@page\s*\{[^}]*size:\s*A4 landscape;[^}]*margin:\s*12mm 10mm 14mm;/);
   assert.match(print, /\.kpi-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(print, /\.pca-kpis \.kpi-period\s*\{[^}]*font-size:\s*7\.5pt/);
   assert.match(print, /\.map-card\s*\{[^}]*break-before:\s*page/);
   assert.match(print, /#tvChartPanel\s*\{[^}]*break-before:\s*page/);
   assert.match(print, /\.table-wrap\s*\{[^}]*overflow:\s*visible/);

@@ -38,5 +38,15 @@
     cartao: 'Cartão em branco', tonner: 'Tonner', tinteiro: 'Tinteiro',
     limpeza: 'Limpeza', manutencao: 'Manutenção', papel: 'Papel', outro: 'Outro',
   };
-  return { CATALOGUE, STOCK_KINDS, STOCK_KIND_LABELS };
+  function unitLabel(unit, quantity) {
+    const label = String(unit || '').trim();
+    const key = label.toLowerCase().replace(/\.$/, '');
+    const forms = [
+      ['unidade', 'unidades', 'un', 'und'], ['caixa', 'caixas', 'cx'],
+      ['rolo', 'rolos'], ['pacote', 'pacotes'], ['garrafa', 'garrafas'],
+      ['resma', 'resmas'], ['folha', 'folhas'],
+    ].find((names) => names.includes(key));
+    return forms ? forms[Number(quantity) === 1 ? 0 : 1] : label;
+  }
+  return { CATALOGUE, STOCK_KINDS, STOCK_KIND_LABELS, unitLabel };
 });

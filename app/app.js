@@ -7,7 +7,7 @@
   const { orderKey, fromIsoDay, midnight, validDay, validFilterYear, instant, timestamp, today: nowDate, firstOfMonth, monthRange } = window.ContaCartaDates;
   const state = {
     role: null, dashboard: null, delegations: [], records: null, editing: null,
-    map: null, activeMap: '', view: 'dashboard', updating: false, requestId: 0,
+    map: null, activeMap: '', view: 'dashboard', updating: false, requestId: 0, pcaFilter: null,
   };
   const KINDS = {
     pending: { title: 'Cartas por produzir', hint: 'Quantidade consultada manualmente no INCAPE. Cada criação ou actualização estabelece uma nova base; apenas a produção registada depois é descontada e não pode ultrapassar esse saldo.', primary: 'Cartas por produzir' },
@@ -56,7 +56,7 @@
       if (state.role === 'fabrica' && $('notice').textContent === 'Registo guardado.') announce('');
     }, 4000);
   }
-  async function api(url, options = {}) {
+  async function api(url, options = {}, isCurrent = () => true) {
     const response = await fetch(url, {
       cache: 'no-store', credentials: 'same-origin',
       ...options,
@@ -64,7 +64,7 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 401 && state.role) showLogin('A sessão expirou. Entre novamente.');
+      if (response.status === 401 && state.role && isCurrent()) showLogin('A sessão expirou. Entre novamente.');
       throw new Error(data.error || 'Não foi possível contactar o servidor.');
     }
     return data;
@@ -94,7 +94,8 @@
     fade: (out) => $('application').classList.toggle('tv-fading', out),
     render: (row, position, total, phase) => {
       $('application').classList.toggle('tv-map-slide', phase === 'delegation');
-      $('application').classList.toggle('tv-machine-slide', phase === 'machines');
+      $('application').classList.toggle('tv-machine-slide', phase === 'machines' && state.role !== 'pca');
+      $('application').classList.toggle('tv-stock-slide', phase === 'machines' && state.role === 'pca');
       $('application').classList.toggle('tv-chart-slide', phase === 'chart');
       state.map?.spotlight(row?.code);
       if (!row) return;
@@ -131,7 +132,28 @@
   }
   function updateRole(role) {
     announce('');
+    if (state.role !== role) {
+      state.requestId += 1;
+      state.updating = false;
+      state.dashboard = null;
+      $('kpiGrid').replaceChildren();
+      $('pcaStockGrid').replaceChildren();
+      $('periodCaption').textContent = '';
+      state.pcaFilter = role === 'pca' ? { view: 'overview' } : null;
+      $('filterType').value = role === 'pca' ? 'overview' : 'month';
+      const today = nowDate();
+      $('filterMonth').value = today.slice(3);
+      $('filterYear').value = today.slice(6);
+      $('filterStart').value = firstOfMonth(today);
+      $('filterEnd').value = today;
+    }
     state.role = role;
+    $('pcaOverviewOption').hidden = role !== 'pca';
+    $('pcaOverviewOption').disabled = role !== 'pca';
+    $('view-dashboard').classList.toggle('pca-dashboard', role === 'pca');
+    $('tvMachinePanel').hidden = role === 'pca';
+    $('tvStockPanel').hidden = role !== 'pca';
+    updateFilterFields();
     $('loginScreen').hidden = true;
     $('application').hidden = false;
     $('activeRole').textContent = role === 'pca' ? 'PCA · Leitura' : 'Fábrica · Edição';
@@ -146,6 +168,9 @@
     setMenu(true);
     if ($('calendarDialog').open) $('calendarDialog').close();
     state.role = null;
+    state.requestId += 1;
+    state.updating = false;
+    state.pcaFilter = null;
     stock?.reset(null);
     state.records = null;
     state.dashboard = null;
@@ -156,7 +181,7 @@
   }
   function showView(name) {
     if (!state.role) return;
-    if (state.role === 'pca' && !['dashboard', 'stock'].includes(name)) return;
+    if (state.role === 'pca' && name !== 'dashboard') return;
     if (name !== 'dashboard' && $('application').classList.contains('tv-mode')) setTvMode(false);
     state.view = name;
     $('tvToggle').hidden = name !== 'dashboard';
@@ -181,6 +206,7 @@
   }
   function datesForFilter() {
     const mode = $('filterType').value;
+    if (mode === 'overview' && state.role === 'pca') return { view: 'overview' };
     if (mode === 'month') return monthRange($('filterMonth').value);
     if (mode === 'year') {
       const year = $('filterYear').value;
@@ -197,53 +223,155 @@
       for (const field of wrap.querySelectorAll('input,button')) field.disabled = wrap.hidden;
     }
   }
-  async function refreshDashboard() {
-    if (!state.role || state.updating) return;
+  async function refreshDashboard({ applyFilter = false } = {}) {
+    if (!state.role || (state.updating && !(applyFilter && state.role === 'pca'))) return;
     // Na TV, actualiza o período que está no ecrã, não as edições ainda por aplicar no formulário oculto.
     const presenting = $('application').classList.contains('tv-mode');
     let range;
-    try { range = presenting && state.dashboard ? state.dashboard : datesForFilter(); } catch (error) { announce(error.message, true); return; }
+    try {
+      range = state.role === 'pca'
+        ? (applyFilter ? datesForFilter() : state.pcaFilter || { view: 'overview' })
+        : presenting && state.dashboard ? { start: state.dashboard.start, end: state.dashboard.end } : datesForFilter();
+    } catch (error) { announce(error.message, true); return; }
     state.updating = true;
     const seq = ++state.requestId;
+    const role = state.role;
     $('connectionStatus').textContent = '● A actualizar…';
     try {
-      const { start, end } = range;
-      const dashboard = await api('/api/dashboard?' + new URLSearchParams({ start, end }));
-      if (seq !== state.requestId) return;
+      const dashboard = await api('/api/dashboard?' + new URLSearchParams(range), {}, () => seq === state.requestId && state.role === role);
+      if (seq !== state.requestId || state.role !== role) return;
       state.dashboard = dashboard;
+      if (role === 'pca') state.pcaFilter = { ...range };
       $('connectionStatus').textContent = '● Dados sincronizados';
       if (presenting && $('connectionStatus').classList.contains('offline')) announce('');
       $('connectionStatus').classList.remove('offline');
-      $('periodCaption').textContent = `Período: ${start} — ${end}`;
+      $('periodCaption').textContent = dashboardCaption(dashboard);
       renderDashboard();
     } catch (error) {
+      if (seq !== state.requestId || state.role !== role) return;
       $('connectionStatus').textContent = '● Sem ligação';
       $('connectionStatus').classList.add('offline');
       announce(error.message, true);
-    } finally { state.updating = false; }
+    } finally { if (seq === state.requestId) state.updating = false; }
   }
 
-  function renderDashboard() {
-    const data = state.dashboard;
-    if (!data) return;
-    const t = data.totals, updated = data.updatedAt;
-    const cards = [
-      ['Por produzir', t.pending, `Último INCAPE · ${t.pendingCoverage} de ${t.delegations} delegações`, 'pending', ''],
+  function monthName(date) {
+    const name = new Intl.DateTimeFormat('pt-PT', { month: 'long', timeZone: 'UTC' }).format(midnight(date));
+    return name[0].toUpperCase() + name.slice(1);
+  }
+  function dashboardCaption(data) {
+    if (state.role !== 'pca' || !data.pca) return `Período: ${data.start} — ${data.end}`;
+    if (data.pca.mode === 'filtered') return `Período: ${data.start} — ${data.end} · Saldos até ${data.pca.ready.asOf}`;
+    return `Resumo actual · Produção e reprovações: ${data.pca.produced.end.slice(6)} · QC: ${monthName(data.pca.approved.end)} de ${data.pca.approved.end.slice(6)} · Gráfico e mapa: ${data.start} — ${data.end}`;
+  }
+  function pcaIndicatorTitle(label, metric, mode, annual = false) {
+    const { start, end } = metric;
+    const year = end.slice(6);
+    if ((mode === 'overview' && annual) || (start === '01/01/' + year && end === '31/12/' + year)) return `${label} em ${year}`;
+    if (start.slice(3) === end.slice(3)) return `${label} em ${monthName(end)}${mode === 'filtered' ? ' de ' + year : ''}`;
+    return `${label} no período`;
+  }
+  function dashboardCards(data) {
+    const t = data.totals;
+    const pending = ['Por produzir', t.pending, `Último INCAPE · ${t.pendingCoverage} de ${t.delegations} delegações`, 'pending', ''];
+    if (state.role !== 'pca' || !data.pca) return [
+      pending,
       ['Produzidas', t.produced, 'Total impresso nas duas máquinas', 'production', ''],
       ['Rej. máquina', t.machineRejected, 'Incluídas nas produzidas', 'production', 'is-red'],
       ['Aprovadas no QC', t.qcApproved, 'Verificadas e aprovadas', 'quality', 'is-green'],
       ['Reprovadas no QC', t.qcRejected, 'Chumbadas no controlo de qualidade', 'quality', 'is-red'],
       ['Despachadas', t.dispatched, 'Enviadas às delegações', 'dispatch', 'is-green'],
     ];
-    $('kpiGrid').replaceChildren(...cards.map(([title, value, hint, kind, colour]) => {
+    const p = data.pca;
+    const indicator = (label, metric, hint, colour, annual = false) => [
+      pcaIndicatorTitle(label, metric, p.mode, annual), metric.value, hint, 'quality', colour,
+      metric.updatedAt, `${metric.start} — ${metric.end}`,
+    ];
+    return [
+      [...pending, data.updatedAt.pending, `Até ${p.ready.asOf}`],
+      indicator('Produzidas', p.produced, 'Total impresso nas duas máquinas', '', true),
+      indicator('Reprovadas', p.rejected, 'Reprovações definitivas no QC', 'is-red', true),
+      indicator('Aprovadas', p.approved, 'Verificadas e aprovadas no QC', 'is-green'),
+      indicator('Reprovadas', p.qcRejected, 'Reprovações definitivas no QC', 'is-red'),
+      ['Prontas para envio', p.ready.value, 'Aprovadas acumuladas − despachadas acumuladas', 'ready', p.ready.value < 0 ? 'is-red' : 'is-green', p.ready.updatedAt, `Saldo até ${p.ready.asOf}`],
+    ];
+  }
+  function renderKpis(data) {
+    const t = data.totals;
+    $('kpiGrid').classList.toggle('pca-kpis', state.role === 'pca' && !!data.pca);
+    $('kpiGrid').replaceChildren(...dashboardCards(data).map(([title, value, hint, kind, colour, updatedAt, periodLabel]) => {
       const amount = kind === 'pending' && !t.pendingCoverage ? '—' : f(value);
       return el('article', { class: 'card kpi ' + colour }, [
         el('span', { class: 'label', text: title }),
         el('strong', { text: amount, style: `--value-length:${amount.length}` }),
         el('p', { class: 'hint', text: hint }),
-        el('span', { class: 'freshness', text: freshness(updated[kind]) }),
+        periodLabel ? el('p', { class: 'kpi-period', text: periodLabel }) : null,
+        el('span', { class: 'freshness', text: freshness(updatedAt === undefined ? data.updatedAt[kind] : updatedAt) }),
       ]);
     }));
+  }
+  const TONER_COLOURS = { yellow: 'Amarelo', magenta: 'Magenta', cyan: 'Ciano', black: 'Preto', unknown: 'Cor não indicada' };
+  function pcaStockGroups(data) {
+    const items = (data.pca?.stock || []).filter((item) => item.available > 0);
+    const latest = (rows, key) => rows.reduce((value, row) => validDay(row[key]) && (!value || orderKey(row[key]) > orderKey(value)) ? row[key] : value, null);
+    const definitions = [
+      ['blank', 'Cartões em branco', 'Cartão em branco'], ['toners', 'Toners', 'Toner'],
+      ['packaging', 'Caixas de papel', 'Papel'], ['printingPaper', 'Papel para impressão', 'Papel'],
+    ];
+    return definitions.map(([key, title, category]) => {
+      const selected = items.filter((item) => item.group === key);
+      if (key === 'toners') {
+        const colours = Object.keys(TONER_COLOURS);
+        selected.sort((a, b) => colours.indexOf(Object.hasOwn(TONER_COLOURS, a.colour) ? a.colour : 'unknown') - colours.indexOf(Object.hasOwn(TONER_COLOURS, b.colour) ? b.colour : 'unknown') || a.name.localeCompare(b.name, 'pt'));
+      }
+      return { key, title, category, items: selected, lastSupplied: latest(selected, 'lastSupplied'), lastUsed: latest(selected, 'lastUsed') };
+    }).filter((group) => group.items.length);
+  }
+  function pcaStockRow(item, toner) {
+    const colour = Object.hasOwn(TONER_COLOURS, item.colour) ? item.colour : 'unknown';
+    return el('div', { class: 'pca-stock-row' + (toner ? ' pca-toner-row pca-toner-' + colour : '') }, [
+      el('div', { class: 'pca-stock-row-name' }, [
+        toner ? el('span', { class: 'pca-stock-colour' }, [
+          el('i', { class: 'toner-swatch toner-' + colour, 'aria-hidden': 'true' }),
+          el('strong', { text: TONER_COLOURS[colour] }),
+        ]) : el('strong', { text: item.name }),
+      ]),
+      el('div', { class: 'pca-stock-row-quantity' }, [el('strong', { text: f(item.available) }), el('span', { text: window.ContaCartaStockCatalogue.unitLabel(item.unit, item.available) })]),
+    ]);
+  }
+  function renderPcaStock(data) {
+    if (state.role !== 'pca') return;
+    const summary = data.pca || {};
+    const groups = pcaStockGroups(data);
+    $('pcaStockUpdate').textContent = freshness(summary.stockUpdatedAt);
+    $('pcaStockAsOf').textContent = `Saldo actual · ${readableTime(summary.stockAsOf || data.generatedAt)} (hora de Maputo)`;
+    $('pcaStockGrid').replaceChildren(...groups.map((group) => {
+      const detailed = group.key === 'toners' || group.items.length > 1;
+      const item = group.items[0];
+      return el('article', { class: 'pca-stock-card pca-stock-' + group.key }, [
+        el('h3', { text: group.title }),
+        el('p', { class: 'pca-stock-category', text: `Categoria: ${group.category}` }),
+        detailed ? el('div', { class: 'pca-stock-list' }, group.items.map((row) => pcaStockRow(row, group.key === 'toners'))) : el('div', { class: 'pca-stock-single' }, [
+          el('p', { class: 'pca-stock-name', text: item.name }),
+          el('p', { class: 'pca-stock-label', text: 'Disponível' }),
+          el('div', { class: 'pca-stock-quantity' }, [
+            el('strong', { text: f(item.available), style: `--value-length:${f(item.available).length}` }), el('span', { text: window.ContaCartaStockCatalogue.unitLabel(item.unit, item.available) }),
+          ]),
+        ]),
+        el('dl', { class: 'pca-stock-dates' }, [
+          ['Último abastecimento', group.lastSupplied], ['Última utilização', group.lastUsed],
+        ].map(([label, value]) => el('div', {}, [el('dt', { text: label }), el('dd', { text: value || 'Não registado' })]))),
+      ]);
+    }));
+    $('pcaStockEmpty').hidden = groups.length > 0;
+    $('pcaStockGrid').hidden = groups.length === 0;
+  }
+  function renderDashboard() {
+    const data = state.dashboard;
+    if (!data) return;
+    const t = data.totals, updated = data.updatedAt;
+    renderKpis(data);
+    renderPcaStock(data);
     $('machineUpdate').textContent = freshness(updated.production);
     $('chartUpdate').textContent = `Produção: ${readableTime(updated.production)} · Despacho: ${readableTime(updated.dispatch)}`;
     $('machineGrid').replaceChildren(...data.machines.map((machine) => el('article', { class: 'machine' }, [
@@ -641,7 +769,7 @@
   });
   document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
   $('filterType').addEventListener('change', updateFilterFields);
-  $('filterForm').addEventListener('submit', (event) => { event.preventDefault(); announce(''); refreshDashboard(); });
+  $('filterForm').addEventListener('submit', (event) => { event.preventDefault(); announce(''); refreshDashboard({ applyFilter: true }); });
   window.addEventListener('beforeprint', () => {
     $('printStamp').textContent = `Impresso em ${readableTime(timestamp())} (hora de Maputo)`;
   });

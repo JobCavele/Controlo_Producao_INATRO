@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   root.ContaCartaStock = function ({ $, el, api, payload, announce, today }) {
-    const { CATALOGUE, STOCK_KINDS, STOCK_KIND_LABELS } = root.ContaCartaStockCatalogue;
+    const { CATALOGUE, STOCK_KINDS, STOCK_KIND_LABELS, unitLabel } = root.ContaCartaStockCatalogue;
     let items = [], role = null, editing = null, moving = null, generation = 0;
     const key = (name) => name.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '').toLowerCase();
     function opts(select, pairs) {
@@ -28,7 +28,7 @@
       $('stockRows').replaceChildren(...shown.map((item) => {
         const td = (value, cls = '') => el('td', { text: value, class: cls });
         const cells = [td(item.name + (item.notes ? ' · ' + item.notes : '')), td(STOCK_KIND_LABELS[item.kind]), td(format(item.contracted), 'num'), td(format(item.pending), 'num'),
-          td(format(item.received), 'num'), td(format(item.issued), 'num'), td(`${format(item.balance)} ${item.unit}${item.low ? ' · Alerta' : ''}`, item.low ? 'num stock-low' : 'num'),
+          td(format(item.received), 'num'), td(format(item.issued), 'num'), td(`${format(item.balance)} ${role === 'pca' ? unitLabel(item.unit, item.balance) : item.unit}${item.low ? ' · Alerta' : ''}`, item.low ? 'num stock-low' : 'num'),
           td(format(item.minimum), 'num'), td(`Entrega: ${item.delivered || '—'} · Movimento: ${item.movementDate || '—'}`)];
         const actions = el('div', { class: 'action-group' });
         const choices = [['Histórico', () => history(item)]];

@@ -14,7 +14,7 @@ function screen(dependencies = {}) {
       parentElement: { firstChild: { textContent: '' } }, classList: { toggle() {}, contains() { return false; } },
       setAttribute(key, value) { this.attributes[key] = value; }, removeAttribute(key) { delete this.attributes[key]; },
       append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
-      addEventListener() {}, dispatchEvent() {}, querySelector() { return makeNode('option'); }, reset() {}, focus() {},
+      addEventListener() {}, dispatchEvent() {}, querySelector() { return makeNode('option'); }, querySelectorAll() { return []; }, reset() {}, focus() {},
       setCustomValidity(message) { this.validationMessage = message; },
     };
   }

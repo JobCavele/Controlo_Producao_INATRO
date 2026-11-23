@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#0b4a26">
   <title>Conta Carta · INATRO</title>
   <link rel="icon" href="/logoina.jpg">
-  <link rel="stylesheet" href="/style.css?v=stock-safety1">
+  <link rel="stylesheet" href="/style.css?v=pca-stock-colours1">
   <script defer src="/components/map.js?v=slides1"></script>
   <script defer src="/components/dates.js?v=datas2"></script>
   <script defer src="/components/calendar.js?v=datas2"></script>
   <script defer src="/components/slideshow.js?v=chart-slide1"></script>
-  <script defer src="/components/stock-catalogue.js?v=1"></script>
-  <script defer src="/components/stock.js?v=2"></script>
-  <script defer src="/app.js?v=stock1"></script>
+  <script defer src="/components/stock-catalogue.js?v=2"></script>
+  <script defer src="/components/stock.js?v=3"></script>
+  <script defer src="/app.js?v=pca-stock-colours1"></script>
 </head>
 <body>
 <noscript>É necessário activar o JavaScript para utilizar o Conta Carta.</noscript>
@@ -47,7 +47,7 @@
       <button type="button" class="nav-link active" data-view="dashboard" aria-current="page" title="Visão geral">
         <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.6"/><rect x="11" y="2.5" width="6.5" height="6.5" rx="1.6"/><rect x="2.5" y="11" width="6.5" height="6.5" rx="1.6"/><rect x="11" y="11" width="6.5" height="6.5" rx="1.6"/></svg><span class="nav-label">Visão geral</span>
       </button>
-      <button type="button" class="nav-link" data-view="stock" title="Gestão de stocks">
+      <button type="button" class="nav-link staff-only" data-view="stock" title="Gestão de stocks">
         <svg class="nav-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5 10 3.5l7 4v9H3zM7.5 16.5v-5h5v5"/></svg><span class="nav-label">Stocks</span>
       </button>
       <button type="button" class="nav-link staff-only" data-view="entry" title="Introduzir dados">
@@ -82,7 +82,7 @@
     <section class="view" id="view-dashboard">
       <form class="card filter-bar" id="filterForm">
         <label>Consultar por
-          <select id="filterType"><option value="month">Mês</option><option value="year">Ano</option><option value="range">Período personalizado</option></select>
+          <select id="filterType"><option id="pcaOverviewOption" value="overview" hidden disabled>Resumo actual</option><option value="month" selected>Mês</option><option value="year">Ano</option><option value="range">Período personalizado</option></select>
         </label>
         <div class="calendar-field" id="monthWrap"><label for="filterMonth">Mês</label><input type="text" id="filterMonth" data-calendar="month" placeholder="mm/aaaa" title="Mês e ano: mm/aaaa" inputmode="numeric" maxlength="7" pattern="[0-9]{2}/[0-9]{4}" required></div>
         <label id="yearWrap" hidden>Ano<input type="text" id="filterYear" data-calendar="year" placeholder="aaaa" title="Ano de 2000 a 2200" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required></label>
@@ -97,6 +97,11 @@
       <p class="definition"><strong>Critério:</strong> aprovadas = produzidas − reprovadas no QC. As rejeições indicadas pela máquina são um indicador separado e não são descontadas novamente. Cada criação ou actualização das cartas por produzir no INCAPE estabelece uma nova base por delegação; apenas a produção registada depois é descontada e não pode ultrapassar esse saldo.</p>
 
       <div class="dashboard-grid">
+        <section class="card" id="tvStockPanel" aria-labelledby="pcaStockTitle" hidden>
+          <div class="card-heading"><div><h2 id="pcaStockTitle">Stocks essenciais</h2><p class="pca-stock-asof" id="pcaStockAsOf"></p></div><span class="update-pill" id="pcaStockUpdate"></span></div>
+          <div class="pca-stock-grid" id="pcaStockGrid"></div>
+          <p class="empty pca-stock-empty" id="pcaStockEmpty" hidden>Sem stock disponível de cartões em branco, toners, caixas de papel ou papel para impressão.</p>
+        </section>
         <section class="card" id="tvMachinePanel">
           <div class="card-heading"><div><h2>Produção por máquina</h2><p class="muted">Quantidades registadas no período</p></div><span class="update-pill" id="machineUpdate"></span></div>
           <div class="machine-grid" id="machineGrid"></div>

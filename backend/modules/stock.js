@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const { db } = require('../shared/database');
-const { timestamp, orderKey } = require('../shared/dates');
+const { timestamp, orderKey, validDay } = require('../shared/dates');
 const { count, day, failure } = require('../shared/http');
 const { STOCK_KINDS } = require('../../app/components/stock-catalogue');
 
@@ -23,6 +23,95 @@ function shape(row) {
     low: row.minimum > 0 && row.received - row.issued <= row.minimum };
 }
 function list() { return db.prepare('SELECT * FROM stock_items ORDER BY name COLLATE NOCASE').all().map(shape); }
+const packagingName = (name) => {
+  if (typeof name !== 'string') return false;
+  const key = nameKey(name);
+  return key.includes('caix') && (key.includes('empacot') || key.includes('embalag'));
+};
+const printingName = (name) => typeof name === 'string' && /impress|print|a4|resma/.test(nameKey(name));
+function tonerColour(name) {
+  if (typeof name !== 'string') return 'unknown';
+  const key = nameKey(name);
+  const colours = [
+    ['yellow', /amarel[oa]|yellow/], ['magenta', /magenta/],
+    ['cyan', /ciano|cyan/], ['black', /pret[oa]|black/],
+  ].filter(([, pattern]) => pattern.test(key)).map(([colour]) => colour);
+  return colours.length === 1 ? colours[0] : 'unknown';
+}
+function auditValue(value) {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch { return null; }
+}
+function stockGroup(item, history) {
+  if (item.kind === 'cartao') return 'blank';
+  if (item.kind === 'tonner') return 'toners';
+  if (item.kind !== 'papel') return null;
+  const knownName = (matches) => matches(item.name) || history.some((event) => [event.old, event.next]
+    .some((identity) => identity?.kind === 'papel' && matches(identity.name)));
+  if (knownName(packagingName)) return 'packaging';
+  if (knownName(printingName)) return 'printingPaper';
+  return null;
+}
+function essential(item, history) { return stockGroup(item, history) !== null; }
+function knownColour(item, history) {
+  const current = tonerColour(item.name);
+  if (current !== 'unknown') return current;
+  for (let index = history.length - 1; index >= 0; index--) {
+    for (const identity of [history[index].next, history[index].old]) {
+      if (identity?.kind !== 'tonner') continue;
+      const colour = tonerColour(identity.name);
+      if (colour !== 'unknown') return colour;
+    }
+  }
+  return 'unknown';
+}
+function pcaSummary() {
+  const histories = new Map();
+  const events = db.prepare("SELECT action,record_key,old_value,new_value,created_at FROM audit_log WHERE category='stock' ORDER BY id").all()
+    .map((row) => ({ action: row.action, id: row.record_key, old: auditValue(row.old_value), next: auditValue(row.new_value), updatedAt: row.created_at }));
+  for (const event of events) {
+    if (!histories.has(event.id)) histories.set(event.id, []);
+    histories.get(event.id).push(event);
+  }
+  const later = (a, b) => !b ? a : !a || orderKey(b) > orderKey(a) ? b : a;
+  let updatedAt = null;
+  const items = [];
+  for (const item of db.prepare('SELECT * FROM stock_items ORDER BY name COLLATE NOCASE').all()) {
+    const history = histories.get(item.id) || [];
+    const group = stockGroup(item, history);
+    if (!group) continue;
+    // O esvaziamento do material também actualiza a informação do painel.
+    updatedAt = later(updatedAt, item.updated_at);
+    const available = item.received - item.issued;
+    if (available <= 0) continue;
+    let lastEntry = null, lastUsed = null;
+    for (const event of history) {
+      const movement = event.next?.movement;
+      if (!movement || !validDay(movement.date)) continue;
+      if (event.action === 'entrada') lastEntry = later(lastEntry, movement.date);
+      if (event.action === 'saida') lastUsed = later(lastUsed, movement.date);
+    }
+    items.push({ id: item.id, name: item.name, kind: item.kind, unit: item.unit, available, group,
+      ...(group === 'toners' ? { colour: knownColour(item, history) } : {}),
+      lastSupplied: validDay(item.delivered) ? item.delivered : lastEntry,
+      // movement_date também pode ser uma entrada ou correcção; só uma saída
+      // explícita demonstra uma utilização, mesmo que issued já seja positivo.
+      lastUsed, updatedAt: item.updated_at });
+  }
+  for (const event of events) {
+    const history = histories.get(event.id) || [];
+    const removed = event.action === 'delete' || (event.action === 'update' && event.next && !essential(event.next, history));
+    if (removed && event.old && essential(event.old, history)) {
+      updatedAt = later(updatedAt, event.updatedAt);
+    }
+  }
+  const groups = ['blank', 'toners', 'packaging', 'printingPaper'];
+  items.sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || a.name.localeCompare(b.name, 'pt'));
+  return { items, updatedAt, asOf: timestamp() };
+}
 function audit(action, id, old, next) {
   db.prepare('INSERT INTO audit_log(role,action,category,record_key,old_value,new_value,created_at) VALUES(?,?,?,?,?,?,?)')
     .run('fabrica', action, 'stock', id, old ? JSON.stringify(old) : null, next ? JSON.stringify(next) : null, timestamp());
@@ -102,4 +191,4 @@ function remove(id, input) {
     return { ok: true };
   });
 }
-module.exports = { list, save, move, remove, history };
+module.exports = { list, save, move, remove, history, pcaSummary };
